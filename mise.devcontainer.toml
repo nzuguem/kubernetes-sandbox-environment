@@ -123,6 +123,13 @@ kind delete cluster --name "$KIND_CLUSTER_NAME" || true
 kubectl cluster-info --context "kind-$KIND_CLUSTER_NAME"
 cp "$HOME/.kube/config" "$HOME/.kube/config-argocd"
 kubectl config set-context --current --namespace=argocd-system --kubeconfig "$HOME/.kube/config-argocd"
+# Control plane IP on the kind network (ingress-nginx listens on it), exported in every new shell
+# (loaded by .devcontainer/config/bashrc.sh) for the tasks exposing *.<CONTROL_PLANE_IP>.nip.io hosts
+# (jq rather than `docker inspect --format`, whose Go template braces clash with mise templating)
+CONTROL_PLANE_IP=$(docker inspect "$KIND_CLUSTER_NAME-control-plane" | jq -r '.[0].NetworkSettings.Networks.kind.IPAddress')
+mkdir -p "$HOME/.sandbox.d"
+echo "export CONTROL_PLANE_IP=$CONTROL_PLANE_IP" > "$HOME/.sandbox.d/cluster.sh"
+echo "CONTROL_PLANE_IP=$CONTROL_PLANE_IP (open a new shell, or 'source $HOME/.sandbox.d/cluster.sh')"
 # Running LoadBalancer for KIND
 # https://github.com/kubernetes-sigs/cloud-provider-kind#allowing-load-balancers-access-to-control-plane-nodes
 docker rm -f cloud-provider-kind >/dev/null 2>&1 || true
@@ -136,6 +143,7 @@ description = "🧹 Delete Kind cluster"
 run = '''
 docker rm -f cloud-provider-kind >/dev/null 2>&1 || true
 kind delete cluster --name "$KIND_CLUSTER_NAME"
+rm -f "$HOME/.sandbox.d/cluster.sh"
 '''
 
 # https://pluto.docs.fairwinds.com/

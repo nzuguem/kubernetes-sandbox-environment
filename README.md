@@ -30,6 +30,7 @@ It contains configurations and examples for the following components:
   - [Sealed Secret](security/sealed-secret)
   - [AWS Secrets Manager Agent](security/aws-secret-manager-agent)
   - [Vault](security/vault)
+  - [Keycloak](security/keycloak)
 - Control Plane
   - [Crossplane](control-plane/crossplane)
   - [AWS](control-plane/aws)
@@ -109,6 +110,8 @@ The UIs exposed by the ingress (`*.127.0.0.1.nip.io`) are reachable directly fro
 What only lives on the `kind` Docker network (LoadBalancer IPs from cloud-provider-kind, container names such as `kind-registry`) goes through a SOCKS5 proxy, published on `127.0.0.1:1080`
 
 The [kind-proxy.pac](.devcontainer/config/kind-proxy.pac) file lets the browser decide: only container names, `172.16.0.0/12` IPs and the `nip.io` names embedding one (`app.172.19.0.5.nip.io`) go through the proxy, everything else (`*.127.0.0.1.nip.io`, internet) stays direct.
+
+The kind control plane IP (on which ingress-nginx also listens) is exported as `CONTROL_PLANE_IP` in every shell, at cluster creation (`~/.sandbox.d/cluster.sh`). Tasks use it for the `*.<CONTROL_PLANE_IP>.nip.io` hosts, reachable from both the pods and the host browser (through the proxy).
 
 ### Troubleshooting
 

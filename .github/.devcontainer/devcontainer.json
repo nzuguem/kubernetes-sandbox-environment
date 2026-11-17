@@ -4,10 +4,8 @@
     "dockerfile": "Dockerfile"
   },
   "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:3": {},
-    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {},
     "ghcr.io/devcontainers-extra/features/vscode-server:1": {},
-    "ghcr.io/guiyomh/features/vim": {},
     "ghcr.io/devcontainers-extra/features/mise:1": {}
   }
 }

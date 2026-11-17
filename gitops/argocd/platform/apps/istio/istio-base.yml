@@ -11,7 +11,7 @@ spec:
     name: in-cluster
   sources:
   - chart: base
-    repoURL: https://istio-release.storage.googleapis.com/charts
+    repoURL: https://blob.istio.io/istio-release/charts
     targetRevision: 1.30.2
   syncPolicy:
     automated:

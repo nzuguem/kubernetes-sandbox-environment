@@ -139,6 +139,40 @@ helm del -n vault-system vault
 rm -f "$HOME/.sandbox.d/vault.sh"
 '''
 
+["security:keycloak:install"]
+description = "📦 Install Keycloak (Quarkus distribution) with the sandbox realm"
+dir = "{{config_root}}/security"
+depends = ["datastores:postgres:install"]
+run = '''
+# Dedicated database in the sandbox PostgreSQL
+kubectl rollout status deploy/postgres -n postgresql-system --timeout=120s
+PSQL="kubectl exec -n postgresql-system deploy/postgres -- psql -U postgres"
+$PSQL -tAc "SELECT 1 FROM pg_database WHERE datname = 'keycloak'" | grep -q 1 || $PSQL -c "CREATE DATABASE keycloak"
+# Realms imported at startup
+kubectl create namespace keycloak-system || true
+kubectl create configmap keycloak-realms -n keycloak-system \
+  --from-file=keycloak/sandbox.realm.json \
+  --dry-run=client -o yaml | kubectl apply -f -
+helm repo add codecentric https://codecentric.github.io/helm-charts
+helm repo update codecentric
+helm upgrade --install keycloak codecentric/keycloakx \
+  --version 7.4.0 \
+  --namespace keycloak-system \
+  -f keycloak/helm.values.yml \
+  --set sandboxHost="keycloak.$CONTROL_PLANE_IP.nip.io"
+# Wait for Keycloak to be ready (first start creates the schema and imports the realm).
+kubectl rollout status statefulset/keycloak-keycloakx -n keycloak-system --timeout=300s
+echo "Keycloak -> http://keycloak.$CONTROL_PLANE_IP.nip.io (through the SOCKS proxy from the host)"
+echo "Admin console -> admin/admin | Realm 'sandbox' -> demo/demo"
+'''
+
+["security:keycloak:uninstall"]
+description = "🧹 Uninstall Keycloak"
+run = '''
+helm del -n keycloak-system keycloak
+kubectl delete configmap keycloak-realms -n keycloak-system --ignore-not-found
+'''
+
 ["security:asma:create-secret"]
 description = "🔐 Create AWS Secrets Manager secret for the ASMA demo (needs AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY)"
 env = { AWS_DEFAULT_REGION = "eu-west-3" }

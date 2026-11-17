@@ -11,11 +11,13 @@ spec:
     name: in-cluster
   sources:
   - chart: istiod
-    repoURL: https://istio-release.storage.googleapis.com/charts
+    repoURL: https://blob.istio.io/istio-release/charts
     targetRevision: 1.30.2
     helm:
       values: |
         profile: ambient
+        global:
+          hub: docker.io/istio
   syncPolicy:
     automated:
       prune: true
