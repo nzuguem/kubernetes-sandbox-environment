@@ -1,0 +1,60 @@
+# Set at install time to keycloak.<kind control plane IP>.nip.io (see security:keycloak:install in security/tasks.toml).
+# The control plane IP is reachable both from the pods and from the host browser (through the SOCKS proxy):
+# the OIDC issuer is the same for in-cluster and external clients.
+sandboxHost: keycloak.CONTROL_PLANE_IP.nip.io
+
+command:
+  - /opt/keycloak/bin/kc.sh
+  - start
+  - --http-port=8080
+  - --import-realm # Imports /opt/keycloak/data/import/*.json (skipped if the realm already exists)
+
+extraEnv: |
+  - name: KC_HOSTNAME
+    value: http://{{ .Values.sandboxHost }}
+  - name: KC_BOOTSTRAP_ADMIN_USERNAME
+    value: admin
+  - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+    value: admin
+
+# Realms imported at startup, from the keycloak-realms ConfigMap (created from sandbox.realm.json)
+extraVolumes: |
+  - name: realms
+    configMap:
+      name: keycloak-realms
+extraVolumeMounts: |
+  - name: realms
+    mountPath: /opt/keycloak/data/import
+    readOnly: true
+
+http:
+  relativePath: / # No legacy /auth prefix
+
+# ingress-nginx sends X-Forwarded-* headers (not Forwarded)
+proxy:
+  enabled: true
+  mode: xforwarded
+
+# PostgreSQL from the datastores module (datastores/postgresql/manifest.yml)
+database:
+  vendor: postgres
+  hostname: postgres.postgresql-system.svc.cluster.local
+  port: 5432
+  database: keycloak
+  username: postgres
+  password: postgres
+
+dbchecker:
+  enabled: true
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  annotations:
+    # Avoid 502 on large OIDC response headers
+    nginx.ingress.kubernetes.io/proxy-buffer-size: 128k
+  rules:
+    - host: '{{ .Values.sandboxHost }}'
+      paths:
+        - path: /
+          pathType: Prefix

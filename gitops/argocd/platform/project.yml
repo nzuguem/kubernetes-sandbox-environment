@@ -22,6 +22,7 @@ spec:
   - https://blob.istio.io/istio-release/charts
   - https://kiali.org/helm-charts
   - https://github.com/istio/istio/
+  - https://kubernetes.github.io/autoscaler
   sourceNamespaces:
   - ingress-nginx-system
   - cert-manager-system

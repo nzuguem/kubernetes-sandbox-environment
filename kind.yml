@@ -58,6 +58,10 @@ nodes:
   - containerPort: 80
     hostPort: 80
     protocol: TCP
+  # ETCD
+  - containerPort: 2379
+    hostPort: 2379
+    protocol: TCP
   - containerPort: 443
     hostPort: 443
     protocol: TCP
